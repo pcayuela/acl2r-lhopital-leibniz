@@ -1,0 +1,8 @@
+*.cert
+*.cert.out
+*.out
+*.ldout
+*.fasl
+*.lx64fsl
+*.port
+*@expansion.lsp
