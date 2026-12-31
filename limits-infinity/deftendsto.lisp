@@ -11,6 +11,10 @@
 ;   :same-as (+ a (/ x))              optional: an expression with the same values
 ;   :within 1                         where they are the same: near the point
 ;   :lhopital 1                       optional: a quotient, with the rule used 1 time
+;   :substitute (w b q e)             optional: e is an expression in w that tends to
+;                                     the limit as w tends to the place q, and b
+;                                     tends to q; e with b for w has the values of
+;                                     the term near the point (:within)
 ;   :signs (b)                        optional: parameters whose sign matters to an
 ;                                     intermediate value; splits into cases
 ;   :hints ...)                       optional: for the pending fact
@@ -25,8 +29,27 @@
 (include-book "lhopital-value")
 (include-book "../limits/deflimit")
 
+(defthmd dt-real-place (not (realp (cons a b))))
+
 (program)
 (set-state-ok t)
+
+; The functions of a formula
+
+(defun dt-primitive (fn) (or (dl-primitive fn) (member-eq fn '(real-ln real-sqrt))))
+
+(mutual-recursion
+ (defun dt-bad (term)
+   (cond ((atom term) nil)
+         ((eq (car term) 'quote) (if (rationalp (cadr term)) nil term))
+         ((not (dt-primitive (car term))) term)
+         ((eq (car term) 'expt)
+          (if (and (quotep (caddr term)) (natp (cadr (caddr term))))
+              (dt-bad (cadr term))
+            term))
+         (t (dt-bad-list (cdr term)))))
+ (defun dt-bad-list (terms)
+   (and (consp terms) (or (dt-bad (car terms)) (dt-bad-list (cdr terms))))))
 
 (defun dt-place (p)
   (cond ((member-eq p '(:inf :-inf)) p)
@@ -44,7 +67,8 @@
                      (executable-counterpart-theory :here)
                      '((tends-value) (lx-eval) (lx-at) (tends-check) (lh-value)
                        (lh-tends-check) (lh-allowed) (step-function) (fn-value)
-                       (acl2-sine) (acl2-cosine) (acl2-exp)))
+                       (acl2-sine) (acl2-cosine) (acl2-exp) (real-ln)
+                       (real-sqrt)))
                     (theory 'minimal-theory))))
 
 (defconst *dt-work*
@@ -91,18 +115,26 @@
              condition in :WHERE, or :HINTS."
             '(defthm ,lemma ,form) nil))))))
 
-(defun dt-fn (name term params where var at limit same within lhopital signs hints state)
+(defun dt-fn (name term params where var at limit same within lhopital sub signs hints state)
   (er-let* ((e (translate term t t t 'deftendsto (w state) state))
             (s (if same (translate same t t t 'deftendsto (w state) state)
-                 (value nil))))
+                 (value nil)))
+            (in (if sub (translate (cadr sub) t t t 'deftendsto (w state) state)
+                  (value nil)))
+            (out (if sub (translate (cadddr sub) t t t 'deftendsto (w state) state)
+                   (value nil))))
     (let* ((env `(list ,@(dl-env params)))
            (hyps `(and ,@(dl-reals params) ,@(and where (list where))))
            (p (dt-place at))
            (l (dt-place limit))
            (goal `(implies ,hyps (tends ',e ',var ,p ,l ,env)))
            (c (or s e))
-           (bad (or (dl-bad e) (and s (dl-bad s))))
-           (extra (set-difference-eq (append (all-vars e) (and s (all-vars s)))
+           (bad (or (dt-bad e) (and s (dt-bad s)) (and in (dt-bad in))
+                    (and out (dt-bad out))))
+           (extra (set-difference-eq (append (all-vars e) (and s (all-vars s))
+                                             (and in (all-vars in))
+                                             (and out (remove1-eq (car sub)
+                                                                  (all-vars out))))
                                      (cons var params)))
            (lemma (dl-name name "-PENDING"))
            (values-lemma (dl-name name "-PENDING-VALUES")))
@@ -110,12 +142,66 @@
        (bad (er soft 'deftendsto "The term ~x0 is outside the scope of TENDS, ~
                                   which is rational numbers, variables, +, -, ~
                                   *, /, EXPT with a constant natural exponent, ~
-                                  ACL2-SINE, ACL2-COSINE and ACL2-EXP."
+                                  ACL2-SINE, ACL2-COSINE, ACL2-EXP, REAL-LN and ~
+                                  REAL-SQRT."
                 (untranslate bad nil (w state))))
        (extra (er soft 'deftendsto "~&0 must be listed in :PARAMS." extra))
        ((member-eq var params)
         (er soft 'deftendsto "~x0 is the variable of the limit, so it cannot ~
                               be in :PARAMS." var))
+       ((and sub (or (not (symbolp (car sub))) (member-eq (car sub) (cons var params))
+                     same (not (consp (cdddr sub)))
+                     (not (or (member-eq (caddr sub) '(:inf :-inf))
+                              (and (consp (caddr sub))
+                                   (member-eq (car (caddr sub)) '(:right :left)))))))
+        (er soft 'deftendsto ":SUBSTITUTE needs (w b q e), with no :SAME-AS, where ~
+                              w is a new variable and q is :INF, :-INF, (:RIGHT a) ~
+                              or (:LEFT a)."))
+       (sub
+        (let* ((w1 (car sub)) (q (dt-place (caddr sub)))
+               (outer (dl-name name "-OUTER")) (inner (dl-name name "-INNER"))
+               (both (lx-subst out w1 in)))
+          (value
+           `(encapsulate ()
+              (local
+               (deftendsto ,outer :term ,(cadddr sub) :params ,params :where ,where
+                 :var ,w1 :at ,(caddr sub) :limit ,limit :lhopital ,lhopital
+                 :signs ,signs))
+              (local
+               (deftendsto ,inner :term ,(cadr sub) :params ,params :where ,where
+                 :var ,var :at ,at :limit ,(caddr sub) :signs ,signs))
+              ,(dt-pending values-lemma
+                           `(implies (and ,hyps (realp ,var) (not (equal ,var ,p))
+                                          (near-p ,var ,p ,within))
+                                     (and (realp ,within) (< 0 ,within)
+                                          (equal (lx-at ',both ',var ,var ,env)
+                                                 (lx-at ',e ',var ,var ,env))))
+                           *dt-open-values* nil hints)
+              ,(dt-pending (dl-name name "-PENDING-RADIUS")
+                           `(implies ,hyps (and (realp ,within) (< 0 ,within)))
+                           *dt-open* nil nil)
+              (defthm ,name ,goal
+                :hints (("Goal"
+                         :use (,outer ,inner ,(dl-name name "-PENDING-RADIUS")
+                               (:instance tends-compose
+                                          (a ',out) (w ',w1) (b ',in) (v ',var)
+                                          (p ,p) (q ,q) (l ,l) (env ,env))
+                               (:instance tends-congruence
+                                          (a ',both) (b ',e) (v ',var) (p ,p)
+                                          (l ,l) (r ,within) (env ,env))
+                               (:instance same-near
+                                          (a ',both) (b ',e) (v ',var) (p ,p)
+                                          (r ,within) (env ,env))
+                               (:instance ,values-lemma
+                                          (,var (same-near-witness
+                                                 ',both ',e ',var ,p ,within ,env))))
+                         :in-theory (union-theories
+                                     '(dt-real-place
+                                       (:executable-counterpart realp)
+                                       (:executable-counterpart lx-free)
+                                       (:executable-counterpart lx-subst))
+                                     (theory 'minimal-theory))))
+                :rule-classes nil)))))
        ((and lhopital
              (not (and (posp lhopital) (null same) (eq (car e) 'binary-*)
                        (consp (caddr e)) (eq (car (caddr e)) 'unary-/)
@@ -191,7 +277,7 @@
 (logic)
 
 (defmacro deftendsto (name &key term params where (var 'x) (at '0) limit same-as
-                           (within '1) lhopital signs hints)
+                           (within '1) lhopital substitute signs hints)
   `(with-output :off :all :on (error) :gag-mode nil
      (make-event (dt-fn ',name ',term ',params ',where ',var ',at ',limit
-                        ',same-as ',within ',lhopital ',signs ',hints state))))
+                        ',same-as ',within ',lhopital ',substitute ',signs ',hints state))))

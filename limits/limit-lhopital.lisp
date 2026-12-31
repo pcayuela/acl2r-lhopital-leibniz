@@ -36,7 +36,7 @@
       (equal v e)
     (case (car e)
       (quote t)
-      ((unary-- unary-/ expt acl2-sine acl2-cosine acl2-exp)
+      ((unary-- unary-/ expt acl2-sine acl2-cosine acl2-exp real-ln real-sqrt)
        (lx-only v (cadr e)))
       ((binary-+ binary-*) (and (lx-only v (cadr e)) (lx-only v (caddr e))))
       (otherwise t))))

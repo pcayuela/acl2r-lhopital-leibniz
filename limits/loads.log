@@ -11,3 +11,5 @@ load book limit-examples start 20:10:27 end 20:10:28 failures: 11
 load book limit-examples start 20:11:25 end 20:11:26 failures: 1
 load book limit-examples start 20:11:36 end 20:11:36 failures: 0
 load book limit-check start 20:12:04 end 20:12:04 failures: 0
+load book real-functions start 22:57:34 end 22:57:39 failures: 1
+load book library-functions start 22:57:39 end 22:57:40 failures: 1

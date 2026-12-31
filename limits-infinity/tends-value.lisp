@@ -5,7 +5,7 @@
 
 (in-package "ACL2")
 
-(include-book "tends-exponential")
+(include-book "tends-logarithm")
 
 ; One step for each operation, given the limits l and m of the parts.  They are
 ; functions of their own so that ACL2 rewrites each part only once.
@@ -15,6 +15,8 @@
 (defun step-power (l n) (and l (v-power l n)))
 (defun step-function (fn l)
   (cond ((not l) nil)
+        ((equal fn 'real-ln) (v-ln l))
+        ((equal fn 'real-sqrt) (v-sqrt l))
         ((v-finite l) (fn-value fn (v-base l)))
         ((and (equal fn 'acl2-exp) (v-infinite l)) (exp-infinite l))
         (t nil)))
@@ -54,7 +56,7 @@
         ((and (equal (car e) 'expt) (natp (cadr (caddr e)))
               (equal e (list 'expt (cadr e) (list 'quote (cadr (caddr e))))))
          (step-power (tends-value (cadr e) v p env) (cadr (caddr e))))
-        ((and (member-equal (car e) '(acl2-sine acl2-cosine acl2-exp))
+        ((and (member-equal (car e) '(acl2-sine acl2-cosine acl2-exp real-ln real-sqrt))
               (equal e (list (car e) (cadr e))))
          (step-function (car e) (tends-value (cadr e) v p env)))
         (t nil)))
@@ -181,15 +183,27 @@
    :rule-classes nil))
 
 (local
+ (defthm five-functions
+   (iff (member-equal fn '(acl2-sine acl2-cosine acl2-exp real-ln real-sqrt))
+        (or (member-equal fn '(acl2-sine acl2-cosine acl2-exp))
+            (equal fn 'real-ln) (equal fn 'real-sqrt)))
+   :rule-classes nil))
+
+(local
  (defthm value-function
    (implies (and (atom v) (place-p p) (consp e) (not (lx-free v e))
-                 (member-equal (car e) '(acl2-sine acl2-cosine acl2-exp))
+                 (member-equal (car e) '(acl2-sine acl2-cosine acl2-exp real-ln real-sqrt))
                  (part-ok (cadr e)) (part-ok (caddr e))
                  (tends-value e v p env))
             (tends e v p (tends-value e v p env) env))
    :hints (("Goal" :do-not-induct t
             :expand ((tends-value e v p env))
-            :use ((:instance tends-exp-infinite (a (cadr e))
+            :use ((:instance tends-ln (a (cadr e))
+                            (l (tends-value (cadr e) v p env)))
+                 (:instance tends-sqrt (a (cadr e))
+                            (l (tends-value (cadr e) v p env)))
+                 (:instance five-functions (fn (car e)))
+                 (:instance tends-exp-infinite (a (cadr e))
                             (l (tends-value (cadr e) v p env)))
                  (:instance tends-function (a (cadr e)) (fn (car e)) (l (tends-value (cadr e) v p env))))
             :in-theory (union-theories
@@ -214,7 +228,7 @@
             (or (equal (car e) 'unary--) (equal (car e) 'unary-/)
                 (equal (car e) 'binary-+) (equal (car e) 'binary-*)
                 (equal (car e) 'expt)
-                (member-equal (car e) '(acl2-sine acl2-cosine acl2-exp))))
+                (member-equal (car e) '(acl2-sine acl2-cosine acl2-exp real-ln real-sqrt))))
    :hints (("Goal" :do-not-induct t :expand ((tends-value e v p env))
             :in-theory (theory 'minimal-theory)))
    :rule-classes nil))

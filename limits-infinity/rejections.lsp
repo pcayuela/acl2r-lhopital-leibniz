@@ -57,3 +57,22 @@
 (deftendsto bad-26 :term (/ x (/ x)) :at :inf :limit :inf :lhopital 1)
 ; 27 a finite numerator over 0
 (deftendsto bad-27 :term (/ (acl2-cosine x) x) :at (:right 0) :limit 0 :lhopital 1)
+; 28 the logarithm has no meaning near -inf
+(deftendsto bad-28 :term (real-ln x) :at :-inf :limit :-inf)
+; 29 nor at 0 from both sides
+(deftendsto bad-29 :term (real-ln x) :at 0 :limit :-inf)
+; 30 nor at a point whose sign is not known
+(deftendsto bad-30 :term (real-ln x) :params (a) :at a :limit (real-ln a))
+; 31 the square root at 0 needs the right side
+(deftendsto bad-31 :term (real-sqrt x) :at 0 :limit 0)
+; 32 ln x / x without a substitution is inf/inf
+(deftendsto bad-32 :term (/ (real-ln x) x) :at :inf :limit 0)
+; 33 a substitution into another formula: w e^w is not ln x / x
+(deftendsto bad-33 :term (/ (real-ln x) x) :at :inf :limit :inf
+  :substitute (w (real-ln x) :inf (* w (acl2-exp w))))
+; 34 the inner function tends to another place
+(deftendsto bad-34 :term (/ (real-ln x) x) :at :inf :limit 0
+  :substitute (w (real-ln x) :-inf (/ w (acl2-exp (- w)))) :lhopital 1)
+; 35 a real number as the place of the substitution, which TENDS-COMPOSE excludes
+(deftendsto bad-35 :term (acl2-sine (/ x)) :at :inf :limit 0
+  :substitute (w (/ x) 0 (acl2-sine w)))

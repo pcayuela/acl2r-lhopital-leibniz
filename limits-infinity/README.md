@@ -45,6 +45,8 @@ have a single proof, with no split into the ways of approaching.
 | `tends-exp-infinite` | e^x at +inf and -inf |
 | `tends-power-exp` | x^n/e^x -> 0 at +inf, for every natural n |
 | `sm-mean-value`, `cauchy` | mean value theorems for formulas that do not divide by the variable |
+| `tends-ln`, `tends-sqrt` | logarithm and square root of a limit, at 0+ and +inf included |
+| `tends-compose` | composition, when the inner limit is an infinity or has a side |
 | `tends-congruence` | equal near the place, same limit |
 | `tends-unique` | a limit is unique, up to its side |
 | `tends-value-works` | the value computed from the parts is the limit |
@@ -73,11 +75,23 @@ when the value is not nil. For example inf + l = inf, inf * l has the sign of l 
 | `:var`, `:at`, `:limit` | the variable (`x`), the place (0) and the limit; `(:right a)` is a place |
 | `:same-as`, `:within` | another formula with the same values, in the neighbourhood of that size (1) |
 | `:lhopital` | a positive integer k: use L'Hopital's rule k times on the quotient `:term` |
+| `:substitute` | `(w b q e)`: the term is `e` with `b` for `w`, and `b` tends to the place `q` |
 | `:signs` | parameters whose sign matters to an intermediate value |
 | `:hints` | for the pending fact; with `:same-as`, for the equality |
 
 With `:lhopital`, the command takes the derivatives and checks at every use that the form is
 0/0 or inf/inf and that g' stays away from 0, all from computed limits.
+
+`:substitute` proves ln x / x -> 0 from w/e^w -> 0 at +inf:
+
+```lisp
+(deftendsto ln-over-x :term (/ (real-ln x) x) :at :inf :limit 0
+  :substitute (w (real-ln x) :inf (/ w (acl2-exp w))) :lhopital 1)
+```
+
+`real-ln` and `real-sqrt` are 0 where the logarithm or the root is not real.
+`../limits/library-functions.lisp` proves that they are the community books' `acl2-ln` for x > 0
+and `acl2-sqrt` for x >= 0. A limit is refused unless the inner limit is positive, +inf or 0+.
 
 If the limit cannot be proved, the command stops, prints the pending fact and leaves no theorem.
 
@@ -90,6 +104,11 @@ as "x > N gives abs(1/x) < eps".
 x/e^(ax) -> 0 for every a > 0, (ax + b)/(cx + d) -> a/c for every c > 0, sin(x)/x^2 -> +inf at 0+
 and -inf at 0-, and (e^(ax) - 1)/x -> a at 0. `lhopital-statements.lisp` restates two of them.
 
+`logarithm-examples.lisp` has ln x at 0+, at +inf and at every a > 0; 1/ln x -> +inf at 1+;
+ln x / x -> 0, ln x / sqrt x -> 0 and (ln x)^n / x -> 0 for every natural n, at +inf; x ln x -> 0
+at 0+; and sqrt(x + a) - sqrt x -> 0 at +inf for every a > 0. `logarithm-statements.lisp`
+restates two of them with explicit bounds and `acl2-ln`.
+
 ## Limitations
 
 - An undetermined form is never guessed. x^2 - x at +inf is refused as written, and proved with
@@ -101,8 +120,11 @@ and -inf at 0-, and (e^(ax) - 1)/x -> a at 0. `lhopital-statements.lisp` restate
 - When f'/g' has no limit the rule says nothing: (x + sin x)/x at +inf is refused with
   `:lhopital`, although it tends to 1.
 - Formulas are made of rational numbers, variables, `+ - * /`, constant natural powers,
-  `acl2-sine`, `acl2-cosine` and `acl2-exp`. There is no logarithm, square root or unknown
-  function. Lean's Mathlib states its rules for any function and any filter.
+  `acl2-sine`, `acl2-cosine`, `acl2-exp`, `real-ln` and `real-sqrt`. There are no real exponents,
+  no inverse trigonometric functions and no unknown functions. Lean's Mathlib states its rules
+  for any function and any filter.
+- `:lhopital` does not differentiate `real-ln` or `real-sqrt`: use `:substitute`.
+- `:substitute` is given by hand, and its inner limit cannot be a plain real number.
 
 ## Certification
 
@@ -112,5 +134,5 @@ Certify `../lhopital`, `../lhopital-tool` and `../limits`, then run
 ACL2R=/path/to/saved_acl2r ./certify-all.sh
 ```
 
-`rejections.lsp` has 27 calls that must be refused. `attempts.log` lists every certification
+`rejections.lsp` has 35 calls that must be refused. `attempts.log` lists every certification
 attempt, and `loads.log` the loads without certification.

@@ -75,6 +75,8 @@ command stops, prints the fact and leaves no theorem.
 - Formulas are made of rational numbers, variables, `+ - * /`, constant natural powers,
   `acl2-sine`, `acl2-cosine` and `acl2-exp`. There is no logarithm, square root, absolute value
   or function defined by the user.
+- `lim` can also evaluate `real-ln` and `real-sqrt` (`real-functions.lisp`), but their rules are in
+  `../limits-infinity`.
 - No one-sided limits, no limits at infinity and no infinite limits.
 - With `:lhopital`, f and g may not divide by anything that depends on the variable.
 - Limits do not apply to an unknown function: Lean's Mathlib states its rules for any function

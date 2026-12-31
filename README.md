@@ -7,8 +7,8 @@ L'Hôpital's rule and Leibniz's series for π proved in ACL2(r), and tools that 
 | [`lhopital/`](lhopital/README.md) | L'Hôpital's rule for the 0/0 form at a finite point, from the right and from both sides, with a finite or infinite limit |
 | [`leibniz/`](leibniz/README.md) | 1 − 1/3 + 1/5 − 1/7 + ... = π/4, with the error bound 1/(2n + 1) for every n |
 | [`lhopital-tool/`](lhopital-tool/README.md) | `apply-lhopital`, a macro that proves the limit of f/g from f, g, the point and the limit |
-| [`limits/`](limits/README.md) | One notion of finite two-sided limit with real parameters, its rules, and the command `deflimit` |
-| [`limits-infinity/`](limits-infinity/README.md) | One definition for limits at a point, from one side and at ±∞, with finite or infinite value; the algebra of limits; L'Hôpital's rule for 0/0 and ∞/∞; and the command `deftendsto` |
+| [`limits/`](limits/README.md) | One notion of finite two-sided limit with real parameters, its rules, and the command `deflimit`; also the real logarithm and square root |
+| [`limits-infinity/`](limits-infinity/README.md) | One definition for limits at a point, from one side and at ±∞, with finite or infinite value; the algebra of limits, with exponential, logarithm, square root and composition; L'Hôpital's rule for 0/0 and ∞/∞; and the command `deftendsto` |
 
 The two theorems are numbers 64 and 26 of Freek Wiedijk's list of 100 theorems. All limits in the main statements are the classical epsilon-delta ones. Non-standard analysis is used inside the proofs, and also in the auxiliary book `lhopital/rolle.lisp` and in one extra corollary of the Leibniz book.
 
@@ -37,7 +37,15 @@ With parameters and infinities:
   :term (/ (- x a)) :params (a) :at (:right a) :limit :inf)
 ```
 
-ACL2(r) proves that 1/(x - a) tends to +∞ as x tends to a from the right, for every real a. The books also prove that x^n/e^x tends to 0 at +∞ for every natural n. There is no logarithm or square root yet.
+ACL2(r) proves that 1/(x - a) tends to +∞ as x tends to a from the right, for every real a. The books also prove that x^n/e^x tends to 0 at +∞ for every natural n. With the logarithm, a substitution reduces the limit to one of the exponential:
+
+```lisp
+(deftendsto ln-over-x
+  :term (/ (real-ln x) x) :at :inf :limit 0
+  :substitute (w (real-ln x) :inf (/ w (acl2-exp w))) :lhopital 1)
+```
+
+ACL2(r) proves that ln(x)/x tends to 0 at +∞. The books also prove it for (ln x)^n/x, for every natural n. `real-ln` and `real-sqrt` are proved equal to the community books' `acl2-ln` for x > 0 and `acl2-sqrt` for x ≥ 0.
 
 ## Purpose
 

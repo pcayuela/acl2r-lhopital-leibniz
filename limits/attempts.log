@@ -9,3 +9,11 @@ attempt 8 book deflimit start 20:11:35 end 20:11:36 OK
 attempt 9 book limit-examples start 20:11:49 end 20:11:50 OK
 attempt 10 book deflimit start 20:12:03 end 20:12:03 OK
 attempt 11 book limit-examples start 20:12:03 end 20:12:04 OK
+attempt 12 book real-functions start 22:57:50 end 22:57:50 OK
+attempt 13 book library-functions start 22:57:50 end 22:57:51 OK
+attempt 14 book limits start 22:57:51 end 22:57:53 OK
+attempt 15 book limit-theory start 22:57:53 end 22:57:55 OK
+attempt 16 book limit-lhopital start 22:57:55 end 22:58:10 OK
+attempt 17 book deflimit start 22:58:10 end 22:58:11 OK
+attempt 18 book limit-examples start 22:58:11 end 22:58:11 OK
+attempt 19 book limit-check start 22:58:11 end 22:58:12 OK

@@ -14,6 +14,7 @@
 (in-package "ACL2")
 
 (include-book "../lhopital-tool/smooth-limits")
+(include-book "real-functions")
 (local (include-book "arithmetic-5/top" :dir :system))
 
 ; ---------------------------------------------------------------------------
@@ -37,6 +38,8 @@
       (acl2-sine (acl2-sine (lx-eval (cadr e) env)))
       (acl2-cosine (acl2-cosine (lx-eval (cadr e) env)))
       (acl2-exp (acl2-exp (lx-eval (cadr e) env)))
+      (real-ln (real-ln (lx-eval (cadr e) env)))
+      (real-sqrt (real-sqrt (lx-eval (cadr e) env)))
       (otherwise 0))))
 
 (defun lx-at (e v x env) (lx-eval e (cons (cons v x) env)))
@@ -162,7 +165,11 @@
        (equal (lx-at (list 'acl2-cosine a) v x env)
               (acl2-cosine (lx-at a v x env)))
        (equal (lx-at (list 'acl2-exp a) v x env)
-              (acl2-exp (lx-at a v x env))))
+              (acl2-exp (lx-at a v x env)))
+       (equal (lx-at (list 'real-ln a) v x env)
+              (real-ln (lx-at a v x env)))
+       (equal (lx-at (list 'real-sqrt a) v x env)
+              (real-sqrt (lx-at a v x env))))
   :hints (("Goal" :in-theory (enable lx-at))))
 
 (local
